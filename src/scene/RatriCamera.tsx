@@ -17,42 +17,40 @@ type Props = {
 export default function RatriCamera({
   progressRef,
 }: Props) {
-  const { camera } =
-    useThree();
+  const { camera } = useThree();
 
-  const smoothed =
-    useRef(0);
+  const smoothed = useRef(0);
 
-  const currentPosition =
-    useRef(
-      new THREE.Vector3()
-    );
+  const currentPosition = useRef(
+    new THREE.Vector3()
+  );
 
-  const targetPosition =
-    useRef(
-      new THREE.Vector3()
-    );
+  const targetPosition = useRef(
+    new THREE.Vector3()
+  );
 
-  const currentLook =
-    useRef(
-      new THREE.Vector3()
-    );
+  const currentLook = useRef(
+    new THREE.Vector3()
+  );
 
-  const targetLook =
-    useRef(
-      new THREE.Vector3()
-    );
+  const targetLook = useRef(
+    new THREE.Vector3()
+  );
 
   useFrame(() => {
     /*
-     * Read scroll progress directly from
-     * the ref.
+     * Read the latest scroll value directly
+     * from the ref.
      *
-     * No React render is required.
+     * This avoids making the React component tree
+     * participate in every scroll update.
      */
     const progress =
       progressRef.current;
 
+    /*
+     * Preserve the existing camera smoothing.
+     */
     smoothed.current +=
       (
         progress -
@@ -67,16 +65,17 @@ export default function RatriCamera({
       );
 
     /*
-     * Phase 1 camera path.
+     * --------------------------------
+     * CAMERA POSITION
+     * --------------------------------
      *
-     * 0.0
-     *      Far outside the architectural world.
+     * Existing path preserved:
      *
-     * 0.45
-     *      Approaching the gate.
+     * t = 0
+     * z = 20
      *
-     * 1.0
-     *      Standing directly before the entrance.
+     * t = 1
+     * z = 5.5
      */
 
     const z =
@@ -109,6 +108,12 @@ export default function RatriCamera({
     camera.position.copy(
       currentPosition.current
     );
+
+    /*
+     * --------------------------------
+     * CAMERA LOOK TARGET
+     * --------------------------------
+     */
 
     const lookZ =
       THREE.MathUtils.lerp(
