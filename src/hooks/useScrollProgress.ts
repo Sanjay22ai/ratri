@@ -6,82 +6,77 @@ import {
 
 export default function useScrollProgress() {
   /*
-   * React state is retained because the UI layer
-   * (Intro) needs to react to scroll progress.
+   * Used only by React UI.
    */
-  const [progress, setProgress] =
-    useState(0);
+  const [
+    progress,
+    setProgress,
+  ] = useState(0);
 
   /*
-   * The Three.js scene uses this ref directly.
+   * Used by the Three.js render loop.
    *
-   * Updating a ref does NOT trigger a React render.
+   * Updating this does not trigger React.
    */
   const progressRef =
-    useRef(0);
+    useRef<number>(0);
 
   useEffect(() => {
     let frame = 0;
 
     const update = () => {
       /*
-       * If multiple scroll events arrive before the
-       * browser gets a chance to render, only process
-       * the latest one.
+       * Coalesce multiple scroll events into
+       * a single browser animation frame.
        */
       if (frame !== 0) {
         return;
       }
 
-      frame = requestAnimationFrame(() => {
-        frame = 0;
+      frame =
+        requestAnimationFrame(() => {
+          frame = 0;
 
-        const maxScroll =
-          document.documentElement
-            .scrollHeight -
-          window.innerHeight;
+          const maxScroll =
+            document.documentElement
+              .scrollHeight -
+            window.innerHeight;
 
-        if (maxScroll <= 0) {
-          progressRef.current = 0;
+          if (maxScroll <= 0) {
+            progressRef.current = 0;
 
-          setProgress((previous) =>
-            previous === 0
-              ? previous
-              : 0
+            setProgress((previous) =>
+              previous === 0
+                ? previous
+                : 0
+            );
+
+            return;
+          }
+
+          const raw =
+            window.scrollY /
+            maxScroll;
+
+          const nextProgress =
+            Math.min(
+              Math.max(raw, 0),
+              1
+            );
+
+          /*
+           * Three.js gets the value immediately.
+           */
+          progressRef.current =
+            nextProgress;
+
+          /*
+           * React UI gets the same value.
+           */
+          setProgress(
+            nextProgress
           );
-
-          return;
-        }
-
-        const value =
-          window.scrollY /
-          maxScroll;
-
-        const nextProgress =
-          Math.min(
-            Math.max(value, 0),
-            1
-          );
-
-        /*
-         * IMPORTANT:
-         *
-         * This is the value consumed by
-         * the Three.js animation loop.
-         */
-        progressRef.current =
-          nextProgress;
-
-        /*
-         * UI state is still updated.
-         *
-         * We preserve the existing behaviour
-         * of Intro.tsx.
-         */
-        setProgress(
-          nextProgress
-        );
-      });
+        });
     };
 
     window.addEventListener(
@@ -97,9 +92,6 @@ export default function useScrollProgress() {
       update
     );
 
-    /*
-     * Establish initial progress.
-     */
     update();
 
     return () => {

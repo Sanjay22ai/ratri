@@ -1,20 +1,37 @@
-import { Canvas } from "@react-three/fiber";
-import { Suspense } from "react";
+import {
+  Canvas,
+} from "@react-three/fiber";
+
+import {
+  memo,
+  Suspense,
+} from "react";
+
+import type {
+  RefObject,
+} from "react";
 
 import RatriWorld from "../scene/RatriWorld";
 import Intro from "../ui/Intro";
 
 import useScrollProgress from "../hooks/useScrollProgress";
 
-export default function App() {
-  const {
-    progress,
+type SceneCanvasProps = {
+  progressRef: React.RefObject<number>;
+};
+
+/*
+ * The Three.js canvas is deliberately memoized.
+ *
+ * App.tsx receives React scroll updates because Intro
+ * needs them, but the WebGL scene should not be
+ * reconciled every time the user scrolls.
+ */
+const SceneCanvas = memo(
+  function SceneCanvas({
     progressRef,
-  } = useScrollProgress();
-
-  return (
-    <main className="ratri-app">
-
+  }: SceneCanvasProps) {
+    return (
       <div className="ratri-canvas">
         <Canvas
           shadows
@@ -45,18 +62,41 @@ export default function App() {
           </Suspense>
         </Canvas>
       </div>
+    );
+  }
+);
+
+export default function App() {
+  const {
+    progress,
+    progressRef,
+  } = useScrollProgress();
+
+  return (
+    <main className="ratri-app">
 
       {/*
-       * Intro continues using React state.
+       * React owns the scene container, but the
+       * actual Three.js component is isolated from
+       * scroll-driven React renders.
+       */}
+      <SceneCanvas
+        progressRef={
+          progressRef
+        }
+      />
+
+      {/*
+       * Intro still receives React state.
        *
-       * We are deliberately NOT changing its
-       * behaviour in this optimization pass.
+       * This preserves the existing fade behaviour.
        */}
       <Intro
         progress={progress}
       />
 
       <div className="scroll-space" />
+
     </main>
   );
 }
