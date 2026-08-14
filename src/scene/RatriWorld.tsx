@@ -3,7 +3,7 @@ import {
   useThree,
 } from "@react-three/fiber";
 
-import { useRef } from "react";
+import { RefObject, useRef } from "react";
 import * as THREE from "three";
 
 import RatriCamera from "./RatriCamera";
@@ -19,46 +19,61 @@ import Fireflies from "./atmosphere/Fireflies";
 import MoonLight from "./atmosphere/MoonLight";
 import Mist from "./atmosphere/Mist";
 
-import PostProcessing from "./effects/PostProcessing";
 import Environment from "./environment/Environment";
 
-import {
-  RATRI_COLORS,
-  RATRI_RENDER,
-} from "../visual/constants";
+import PostProcessing from "./effects/PostProcessing";
 
 type Props = {
-  progress: number;
+  progressRef: RefObject<number>;
 };
 
 export default function RatriWorld({
-  progress,
+  progressRef,
 }: Props) {
-  const { scene } =
-    useThree();
+  const { scene } = useThree();
 
-  const fogDensity =
-    useRef(
-      RATRI_RENDER.fog
-        .initialDensity
-    );
+  /*
+   * Fog density is intentionally kept in a ref.
+   *
+   * This allows the fog to be animated inside the
+   * Three.js render loop without causing React
+   * re-renders.
+   */
+  const fogDensity = useRef(0.018);
 
   useFrame(() => {
+    /*
+     * Read scroll progress directly from the ref.
+     *
+     * IMPORTANT:
+     * We are not changing the existing fog behaviour.
+     * Only the source of the progress value has changed.
+     */
+    const progress =
+      progressRef.current;
+
+    /*
+     * Dhyāna is intentionally restrained.
+     *
+     * As the visitor approaches the architecture,
+     * the world becomes slightly more visible.
+     *
+     * Existing values are preserved:
+     *
+     * 0.018 → 0.028
+     */
     const visibility =
       THREE.MathUtils.lerp(
-        RATRI_RENDER.fog
-          .initialDensity,
-
-        RATRI_RENDER.fog
-          .finalDensity,
-
+        0.018,
+        0.028,
         progress
       );
 
     fogDensity.current +=
-      (visibility -
-        fogDensity.current) *
-      0.02;
+      (
+        visibility -
+        fogDensity.current
+      ) * 0.02;
 
     if (
       scene.fog instanceof
@@ -71,53 +86,43 @@ export default function RatriWorld({
 
   return (
     <>
+      {/* --------------------------------
+          WORLD BACKGROUND
+      --------------------------------- */}
+
       <color
         attach="background"
-        args={[
-          RATRI_COLORS.background,
-        ]}
+        args={["#050506"]}
       />
 
       <fogExp2
         attach="fog"
         args={[
-          RATRI_COLORS.atmosphere
-            .fog,
-          RATRI_RENDER.fog
-            .initialDensity,
+          "#080707",
+          0.018,
         ]}
       />
 
-      {/* Base night illumination */}
+      {/* --------------------------------
+          BASE LIGHTING
+      --------------------------------- */}
+
       <ambientLight
-        color={
-          RATRI_RENDER.ambient
-            .color
-        }
-        intensity={
-          RATRI_RENDER.ambient
-            .intensity
-        }
+        color="#342b25"
+        intensity={0.7}
       />
 
-      {/* Cool directional moonlight */}
       <directionalLight
-        color={
-          RATRI_RENDER.moon
-            .color
-        }
-        intensity={
-          RATRI_RENDER.moon
-            .intensity
-        }
-        position={[-12, 18, 8]}
+        color="#aaa6b6"
+        intensity={1.15}
+        position={[
+          -12,
+          18,
+          8,
+        ]}
         castShadow
-        shadow-mapSize-width={
-          RATRI_RENDER.shadowMapSize
-        }
-        shadow-mapSize-height={
-          RATRI_RENDER.shadowMapSize
-        }
+        shadow-mapSize-width={2048}
+        shadow-mapSize-height={2048}
         shadow-camera-near={1}
         shadow-camera-far={80}
         shadow-camera-left={-25}
@@ -127,26 +132,29 @@ export default function RatriWorld({
         shadow-bias={-0.0002}
       />
 
-      {/* Warm architectural bounce.
-          Actual diya lights will provide
-          the strongest warm sources later. */}
       <pointLight
-        color={
-          RATRI_RENDER
-            .architecturalFill
-            .color
-        }
-        intensity={
-          0.18
-        }
-        distance={14}
+        color="#a96d3d"
+        intensity={0.65}
+        distance={18}
         decay={2}
-        position={[0, 2.5, -8]}
+        position={[
+          0,
+          3,
+          -8,
+        ]}
       />
 
+      {/* --------------------------------
+          CAMERA
+      --------------------------------- */}
+
       <RatriCamera
-        progress={progress}
+        progressRef={progressRef}
       />
+
+      {/* --------------------------------
+          NIGHT ATMOSPHERE
+      --------------------------------- */}
 
       <NightSky />
 
@@ -158,10 +166,22 @@ export default function RatriWorld({
 
       <Mist />
 
+      {/* --------------------------------
+          ENVIRONMENT
+      --------------------------------- */}
+
       <Environment />
 
+      {/* --------------------------------
+          TEMPLE WORLD
+      --------------------------------- */}
+
       <group
-        position={[0, 0, -2]}
+        position={[
+          0,
+          0,
+          -2,
+        ]}
       >
         <StonePath />
 
@@ -172,7 +192,10 @@ export default function RatriWorld({
         <DiyaField />
       </group>
 
-      {/* Ground */}
+      {/* --------------------------------
+          GROUND
+      --------------------------------- */}
+
       <mesh
         rotation={[
           -Math.PI / 2,
@@ -184,18 +207,24 @@ export default function RatriWorld({
           0,
           -8,
         ]}
-        receiveShadow
       >
         <planeGeometry
-          args={[80, 120]}
+          args={[
+            80,
+            120,
+          ]}
         />
 
         <meshStandardMaterial
-          color="#171310"
-          roughness={0.96}
-          metalness={0.01}
+          color="#100d0c"
+          roughness={1}
+          metalness={0}
         />
       </mesh>
+
+      {/* --------------------------------
+          POST PROCESSING
+      --------------------------------- */}
 
       <PostProcessing />
     </>

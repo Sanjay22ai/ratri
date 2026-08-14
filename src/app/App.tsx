@@ -1,17 +1,20 @@
 import { Canvas } from "@react-three/fiber";
 import { Suspense } from "react";
-import * as THREE from "three";
 
 import RatriWorld from "../scene/RatriWorld";
 import Intro from "../ui/Intro";
+
 import useScrollProgress from "../hooks/useScrollProgress";
 
 export default function App() {
-  const progress =
-    useScrollProgress();
+  const {
+    progress,
+    progressRef,
+  } = useScrollProgress();
 
   return (
     <main className="ratri-app">
+
       <div className="ratri-canvas">
         <Canvas
           shadows
@@ -32,26 +35,26 @@ export default function App() {
             powerPreference:
               "high-performance",
           }}
-          onCreated={({ gl }) => {
-            gl.outputColorSpace =
-              THREE.SRGBColorSpace;
-
-            gl.toneMapping =
-              THREE.ACESFilmicToneMapping;
-
-            gl.toneMappingExposure =
-              0.9;
-          }}
         >
           <Suspense fallback={null}>
             <RatriWorld
-              progress={progress}
+              progressRef={
+                progressRef
+              }
             />
           </Suspense>
         </Canvas>
       </div>
 
-      <Intro progress={progress} />
+      {/*
+       * Intro continues using React state.
+       *
+       * We are deliberately NOT changing its
+       * behaviour in this optimization pass.
+       */}
+      <Intro
+        progress={progress}
+      />
 
       <div className="scroll-space" />
     </main>
