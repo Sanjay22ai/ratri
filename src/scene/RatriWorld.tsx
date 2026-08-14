@@ -137,11 +137,11 @@ export default function RatriWorld({
             .color
         }
         intensity={
-          0.48
+          0.18
         }
-        distance={20}
+        distance={14}
         decay={2}
-        position={[0, 2.2, -4]}
+        position={[0, 2.5, -8]}
       />
 
       <RatriCamera
